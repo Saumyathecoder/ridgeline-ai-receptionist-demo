@@ -1,0 +1,322 @@
+{
+  "name": "5 - Web lead: 60-second call-back (Ridgeline DEMO, dry run)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 5 · New web lead → AI call-back within 60 s\nThe client's website/backend POSTs every new lead here.\n\n- **Consent box ticked** → start an AI outbound call to the lead (Vapi `POST /call`).\n- **No consent** → no call; just log it.\n\nThe Vapi call node is **disabled** in this demo: the free Vapi number is inbound-only. It's logged as **DRY RUN** in the **Leads** tab instead.\n\nTest: see SETUP.md step 6 (`python tests/send_test.py web-lead`).",
+        "height": 330,
+        "width": 560
+      },
+      "id": "3c7be60d-841c-4032-ab1a-2428640a47b5",
+      "name": "Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -380
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "web-lead",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "22604e31-3436-47b9-9bd2-838ed1ea0efc",
+      "name": "New web lead",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "c05141bf-4346-4b85-8cb7-e9b39ad862b0"
+    },
+    {
+      "parameters": {
+        "jsCode": "const b = $input.first().json.body || {};\nconst consent = [true, 'true', 'yes', 'on', '1', 1].includes(b.consent);\nreturn [{ json: {\n  receivedAt: DateTime.now().setZone('America/New_York').toFormat('yyyy-LL-dd HH:mm'),\n  name: b.name || '', phone: b.phone || '', email: b.email || '', service: b.service || '', message: b.message || '',\n  consent,\n} }];\n"
+      },
+      "id": "b5be704d-a396-4b74-bd0e-046091de9619",
+      "name": "Read lead",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "8d5b5520-2e87-4d96-9572-20c366bd0414",
+              "leftValue": "={{ $json.consent }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "83c039b7-9107-4c60-a9be-74bc5076e0fd",
+      "name": "Consent to be called?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        520,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const l = $input.first().json;\nreturn [{ json: { ...l, action: 'Would trigger Vapi outbound AI call within 60 s', status: 'DRY RUN' } }];\n"
+      },
+      "id": "389a28fc-e43c-4a7a-af84-d064a20bc85c",
+      "name": "Plan the call-back",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        780,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const l = $input.first().json;\nreturn [{ json: { ...l, action: 'No call (no consent) - owner follows up', status: 'LOGGED' } }];\n"
+      },
+      "id": "b5689b52-5434-462b-b092-67810fb3f779",
+      "name": "No consent: no call",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        780,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://sheets.googleapis.com/v4/spreadsheets/{{ ($vars.GOOGLE_SHEET_ID || $env.GOOGLE_SHEET_ID) }}/values/{{ encodeURIComponent('Leads!A1') }}:append",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "valueInputOption",
+              "value": "RAW"
+            },
+            {
+              "name": "insertDataOption",
+              "value": "INSERT_ROWS"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ values: [ [$json.receivedAt, $json.name, $json.phone, $json.email, $json.service, $json.message, $json.consent ? 'Yes' : 'No', $json.action, $json.status] ] }) }}",
+        "options": {}
+      },
+      "id": "e0bc4e23-d5ca-4902-8f3a-a37c2034a361",
+      "name": "Google Sheets: add row to Leads",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1040,
+        -120
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.vapi.ai/call",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ assistantId: 'YOUR_OUTBOUND_ASSISTANT_ID', phoneNumberId: 'YOUR_PAID_PHONE_NUMBER_ID', customer: { number: $('Plan the call-back').first().json.phone, name: $('Plan the call-back').first().json.name } }) }}",
+        "options": {}
+      },
+      "id": "7ecbc42a-325c-406f-b513-ee874a8b07d0",
+      "name": "Vapi: start outbound call (needs paid number)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1300,
+        -120
+      ],
+      "onError": "continueRegularOutput",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://sheets.googleapis.com/v4/spreadsheets/{{ ($vars.GOOGLE_SHEET_ID || $env.GOOGLE_SHEET_ID) }}/values/{{ encodeURIComponent('Leads!A1') }}:append",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "valueInputOption",
+              "value": "RAW"
+            },
+            {
+              "name": "insertDataOption",
+              "value": "INSERT_ROWS"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ values: [ [$json.receivedAt, $json.name, $json.phone, $json.email, $json.service, $json.message, $json.consent ? 'Yes' : 'No', $json.action, $json.status] ] }) }}",
+        "options": {}
+      },
+      "id": "e2bbc255-c6c9-4c35-8e8f-ee66ddfef65d",
+      "name": "Google Sheets: add row to Leads (no consent)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1040,
+        120
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, action: $('Read lead').first().json.consent ? 'call-back (dry run)' : 'no call (no consent)' }) }}",
+        "options": {}
+      },
+      "id": "952a3044-833c-4be6-8367-b4ced1a79039",
+      "name": "Reply to website",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1560,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "New web lead": {
+      "main": [
+        [
+          {
+            "node": "Read lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read lead": {
+      "main": [
+        [
+          {
+            "node": "Consent to be called?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consent to be called?": {
+      "main": [
+        [
+          {
+            "node": "Plan the call-back",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No consent: no call",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan the call-back": {
+      "main": [
+        [
+          {
+            "node": "Google Sheets: add row to Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets: add row to Leads": {
+      "main": [
+        [
+          {
+            "node": "Vapi: start outbound call (needs paid number)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vapi: start outbound call (needs paid number)": {
+      "main": [
+        [
+          {
+            "node": "Reply to website",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "No consent: no call": {
+      "main": [
+        [
+          {
+            "node": "Google Sheets: add row to Leads (no consent)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets: add row to Leads (no consent)": {
+      "main": [
+        [
+          {
+            "node": "Reply to website",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [],
+  "pinData": {}
+}

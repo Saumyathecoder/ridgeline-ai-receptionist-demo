@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saumya Joshi · n8n + AI voice automation for home-services businesses</title>
+<meta name="description" content="AI phone receptionists and lead-response automations built with n8n and Vapi, for US plumbing, HVAC and roofing businesses. Case study: Ridgeline AI Receptionist.">
+<style>
+  :root {
+    --bg: #f7f6f2; --card: #ffffff; --ink: #1d2327; --muted: #5b6670; --line: #e3e0d8;
+    --accent: #0f6e56; --accent-soft: #e4f2ec; --warn: #8a5a00; --warn-soft: #fbf1dc;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 17px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  a { color: var(--accent); }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 0 22px; }
+  header.hero { padding: 64px 0 40px; }
+  .eyebrow { font-size: 14px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
+  h1 { font-size: clamp(30px, 5vw, 44px); line-height: 1.15; margin: 0 0 16px; letter-spacing: -0.01em; }
+  h2 { font-size: 28px; line-height: 1.25; margin: 0 0 14px; }
+  h3 { font-size: 19px; margin: 26px 0 8px; }
+  p.lead { font-size: 19px; color: var(--muted); max-width: 680px; margin: 0 0 26px; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 18px; border-radius: 10px;
+    text-decoration: none; font-weight: 600; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn small { font-weight: 400; opacity: .85; }
+  section { padding: 34px 0; border-top: 1px solid var(--line); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 22px 24px; }
+  .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+  .grid .card h3 { margin-top: 0; }
+  ul.clean { padding-left: 20px; margin: 8px 0; }
+  ul.clean li { margin: 6px 0; }
+  .flow { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin: 18px 0 6px; }
+  .step { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; font-size: 15px; }
+  .step b { display: block; font-size: 13px; color: var(--accent); letter-spacing: .04em; text-transform: uppercase; margin-bottom: 4px; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f0eee8; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+  tr:last-child td { border-bottom: 0; }
+  .tag { display: inline-block; font-size: 13px; font-weight: 600; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+  .tag.live { background: var(--accent-soft); color: var(--accent); }
+  .tag.dry { background: var(--warn-soft); color: var(--warn); }
+  .note { font-size: 15px; color: var(--muted); }
+  .video { aspect-ratio: 16 / 9; width: 100%; border: 0; border-radius: 14px; background: #dcd9d0; }
+  .video-placeholder { aspect-ratio: 16 / 9; border-radius: 14px; background: #e9e6de; display: grid; place-items: center;
+    color: var(--muted); font-size: 15px; text-align: center; padding: 20px; border: 1px dashed #c9c4b8; }
+  .tech { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .tech span { font-size: 14px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; }
+  footer { padding: 34px 0 60px; border-top: 1px solid var(--line); color: var(--muted); font-size: 15px; }
+  @media (max-width: 600px) { th:nth-child(3), td:nth-child(3) { display: none; } }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="hero">
+    <p class="eyebrow">Saumya Joshi · Freelance automation developer</p>
+    <h1>AI phone receptionists and lead-response automations for home-services businesses</h1>
+    <p class="lead">I build n8n + AI voice systems for US plumbing, HVAC and roofing companies: they answer every call, book jobs, flag emergencies and follow up with leads, all inside the client's own accounts.</p>
+    <div class="cta">
+      <!-- EDIT: the demo number (keep the tel: link in E.164 form) -->
+      <a class="btn primary" href="tel:+14702484815">📞 Call the live demo <small>+1 (470) 248-4815</small></a>
+      <!-- EDIT: replace VIDEO_LINK with the unlisted YouTube link -->
+      <a class="btn" href="VIDEO_LINK">▶ 3-minute video</a>
+      <a class="btn" href="https://github.com/Saumyathecoder/ridgeline-ai-receptionist-demo">‹/› Code</a>
+    </div>
+  </header>
+
+  <section id="case-study">
+    <p class="eyebrow">Case study #1</p>
+    <h2>Ridgeline AI Receptionist</h2>
+    <p>A complete front desk for <b>Ridgeline Plumbing &amp; Air</b>, a <b>fictional</b> Atlanta plumbing and HVAC company made for this demo. No real business or customer is involved. You can call the number above and try it: book a visit, ask for a price, speak Spanish, or report a burst pipe.</p>
+
+    <!-- EDIT: when the video is uploaded, replace this placeholder div with:
+         <iframe class="video" src="https://www.youtube-nocookie.com/embed/VIDEO_ID" title="Ridgeline AI Receptionist demo" allowfullscreen></iframe> -->
+    <div class="video-placeholder">Demo video coming soon</div>
+
+    <h3>What happens on a call</h3>
+    <div class="flow">
+      <div class="step"><b>1 · Answer</b>"Riley" answers 24/7 in English or Spanish.</div>
+      <div class="step"><b>2 · Qualify</b>Name, number, address, problem and urgency, one question at a time.</div>
+      <div class="step"><b>3 · Book</b>Checks the calendar, offers 2–3 windows, books the one the caller picks.</div>
+      <div class="step"><b>4 · Jobber</b>Creates the client, the property and a request with the scheduled visit.</div>
+      <div class="step"><b>5 · Report</b>AI summary + call score to a Sheet, the owner's inbox and a webhook.</div>
+    </div>
+
+    <h3>Rules the receptionist follows</h3>
+    <ul class="clean">
+      <li><b>Never quotes a price.</b> "A technician gives an exact quote on site, before any work starts."</li>
+      <li><b>Answers only from the company's own info</b> (services, hours, service area). Anything else goes to the office.</li>
+      <li><b>Emergencies first:</b> for a gas smell, it tells the caller to leave the house and call 911 before anything else, then alerts the on-call technician.</li>
+      <li><b>Never takes card details</b> over the phone.</li>
+    </ul>
+
+    <h3>What's live and what runs in test mode</h3>
+    <p class="note">Built at no cost, on free tiers. Two parts need paid telephony, so they're fully built but write to a log instead of sending:</p>
+    <table>
+      <thead><tr><th>Feature</th><th>Status</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td>Inbound AI calls, English + Spanish</td><td><span class="tag live">Live</span></td><td>Vapi number, Deepgram + Gemini + Azure voice</td></tr>
+        <tr><td>Booking (2-hour arrival windows)</td><td><span class="tag live">Live</span></td><td>Google Calendar, double-checked before booking</td></tr>
+        <tr><td>Jobber: client, property, request + visit</td><td><span class="tag live">Live</span></td><td>Jobber GraphQL API, developer test account</td></tr>
+        <tr><td>Emergency alert to the on-call tech</td><td><span class="tag live">Live</span></td><td>URGENT email; production adds a live call transfer</td></tr>
+        <tr><td>AI call summary + scoring</td><td><span class="tag live">Live</span></td><td>Real job? Booked? If not, why? (Gemini)</td></tr>
+        <tr><td>Call log, owner email, client webhook</td><td><span class="tag live">Live</span></td><td>Google Sheets, Gmail, HTTP POST</td></tr>
+        <tr><td>Missed-call text-back</td><td><span class="tag dry">Test mode</span></td><td>Needs an A2P 10DLC-registered Twilio number</td></tr>
+        <tr><td>60-second call-back of new web leads (with consent)</td><td><span class="tag dry">Test mode</span></td><td>Needs a number that can make outbound calls</td></tr>
+      </tbody>
+    </table>
+    <p class="note">In a client's own accounts, both test-mode parts go live: the nodes are built and only need the client's Twilio and phone number connected.</p>
+
+    <h3>How it's built</h3>
+    <ul class="clean">
+      <li><b>Vapi</b> runs the call: speech-to-text, the AI model and the voice. It calls three tools during the call: check availability, book appointment and flag emergency.</li>
+      <li><b>n8n</b> runs 8 workflows: the three call tools, the after-call report, the web-lead call-back, a stand-in for the client's webhook, an error alert that emails me if anything breaks, and a one-click Google Sheet setup.</li>
+      <li>Every external step has an error path, so a slow calendar or a Jobber hiccup never leaves the caller in silence: they hear "the office will call you back today to confirm".</li>
+      <li>Jobber is updated <i>after</i> the caller has their confirmation, so the call never waits on it.</li>
+    </ul>
+    <div class="tech">
+      <span>n8n</span><span>Vapi</span><span>Jobber GraphQL API</span><span>Google Calendar API</span><span>Google Sheets API</span><span>Gmail API</span><span>Gemini API</span><span>Docker</span><span>Python</span>
+    </div>
+  </section>
+
+  <section id="services">
+    <h2>What I build</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>AI front desk</h3>
+        <ul class="clean">
+          <li>24/7 receptionist, English + Spanish</li>
+          <li>Emergency routing with fallback</li>
+          <li>Missed-call text-back</li>
+          <li>60-second call-back of web leads</li>
+          <li>Call summaries to the owner</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Field-service software</h3>
+        <ul class="clean">
+          <li><b>Jobber:</b> connected (this demo)</li>
+          <li>Housecall Pro and ServiceTitan: built against the client's own account and plan</li>
+          <li>Google Calendar / Sheets for smaller shops</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>How I work</h3>
+        <ul class="clean">
+          <li>Built inside <b>your</b> accounts: you own everything</li>
+          <li>Fixed prices per piece, not hourly</li>
+          <li>Monitoring and error alerts included</li>
+          <li>I never contact your clients</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <!-- EDIT: add your contact email -->
+    <p><b>Saumya Joshi</b> · Based in India (IST, UTC+5:30), working US hours ·
+      <a href="https://www.linkedin.com/in/saumya-joshi-83778b28b/">LinkedIn</a> ·
+      <a href="mailto:YOUR_EMAIL">Email</a></p>
+    <p>Ridgeline Plumbing &amp; Air is a fictional company created for this demo.</p>
+  </footer>
+</div>
+
+</body>
+</html>

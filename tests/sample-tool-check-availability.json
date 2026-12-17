@@ -1,0 +1,29 @@
+{
+  "message": {
+    "timestamp": 1797300000000,
+    "type": "tool-calls",
+    "toolCallList": [
+      {
+        "id": "toolu_test_availability",
+        "type": "function",
+        "function": {
+          "name": "check_availability",
+          "arguments": {
+            "urgency": "soon",
+            "language": "en"
+          }
+        }
+      }
+    ],
+    "call": {
+      "id": "test-call-0001",
+      "type": "webCall",
+      "customer": {
+        "number": "+14045550147"
+      }
+    },
+    "customer": {
+      "number": "+14045550147"
+    }
+  }
+}

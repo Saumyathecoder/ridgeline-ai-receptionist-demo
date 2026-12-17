@@ -1,0 +1,30 @@
+{
+  "message": {
+    "type": "end-of-call-report",
+    "timestamp": 1797300100000,
+    "endedReason": "customer-ended-call",
+    "startedAt": "2026-12-16T16:10:00.000Z",
+    "endedAt": "2026-12-16T16:10:38.000Z",
+    "cost": 0.0,
+    "artifact": {
+      "transcript": "AI: Thanks for calling Ridgeline Plumbing and Air, this is Riley. How can I help you today?\nUser: Hi, our AC is making a loud rattling noise and blowing warm air.\nAI: I can help with that. Can I get your name?\nUser: It's Dana. Actually, hold on, I have to—",
+      "messages": [
+        {
+          "role": "bot",
+          "message": "Thanks for calling Ridgeline Plumbing and Air, this is Riley. How can I help you today?",
+          "secondsFromStart": 0.5
+        }
+      ],
+      "recordingUrl": ""
+    },
+    "analysis": {},
+    "call": {
+      "id": "test-call-0003",
+      "type": "inboundPhoneCall",
+      "status": "ended"
+    },
+    "customer": {
+      "number": "+14045550147"
+    }
+  }
+}

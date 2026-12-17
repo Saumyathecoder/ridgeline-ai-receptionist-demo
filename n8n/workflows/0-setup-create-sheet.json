@@ -1,0 +1,97 @@
+{
+  "name": "0 - Setup: create the Google Sheet (run once, Ridgeline DEMO)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 0 · Create the Google Sheet (run ONCE)\nMakes the sheet **Ridgeline DEMO - call log** in your Google Drive, with the 3 tabs (**Calls**, **SMS Outbox**, **Leads**) and their header rows.\n\n1. Open **Google Sheets: create the sheet** and choose the `Google Sheets account` credential.\n2. Click **Execute workflow** (bottom).\n3. Open the last node: copy **sheetId** into `.env` as `GOOGLE_SHEET_ID`, and open **sheetUrl** to see the sheet.\n4. Restart n8n so it reads the new value:\n`docker compose up -d --force-recreate n8n`\n\nRunning it twice makes a second sheet. Just delete the extra one in Google Drive.\nNo need to publish this workflow.",
+        "height": 340,
+        "width": 560
+      },
+      "id": "d234f0cf-4e7e-4fbf-b553-e9c0d0665b81",
+      "name": "Note 0",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -380
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "c900df48-f9c4-44d7-955e-44b02b7efe90",
+      "name": "Run it by hand",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://sheets.googleapis.com/v4/spreadsheets",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n \"properties\": {\n  \"title\": \"Ridgeline DEMO - call log\",\n  \"timeZone\": \"America/New_York\"\n },\n \"sheets\": [\n  {\n   \"properties\": {\n    \"title\": \"Calls\",\n    \"gridProperties\": {\n     \"frozenRowCount\": 1\n    }\n   },\n   \"data\": [\n    {\n     \"startRow\": 0,\n     \"startColumn\": 0,\n     \"rowData\": [\n      {\n       \"values\": [\n        {\n         \"userEnteredValue\": {\n          \"stringValue\": \"Call Time\"\n         },\n         \"userEnteredFormat\": {\n          \"textFormat\": {\n           \"bold\": true\n          }\n         }\n        },\n        {\n         \"userEnteredValue\": {\n          \"stringValue\": \"Call ID\"\n         },\n         \"userEnteredFormat\": {\n          \"textFormat\": {\n           \"bold\": true\n          }\n         }\n        },\n        {\n         \"userEnteredValue\": {\n          \"stringValue\": \"Caller Number\"\n         },\n         \"userEnteredFormat\": {\n          \"textFormat\": {\n           \"bold\": true\n          }\n         }\n        },\n        {\n         \"userEnteredValue\": {\n          \"stringValue\": \"Caller Name\"\n         },\n         \"userEnteredFormat\": {\n          \"textFormat\": {\n           \"bold\": true\n          }\n         }\n        },\n        {\n         \"userEnteredValue\": {\n          \"stringValue\": \"Language\"\n         },\n         \"userEnteredFormat\": {\n          \"textFormat\": {\n           \"bold\": true\n          }\n         }\n        },\n        {\n         \"userEnteredValue\": {\n          \"stringValue\": \"Issue\"\n         },\n         \"userEnteredFormat\": {\n          \"textFormat\": {\n           \"bold\": true\n          }\n         }\n        },\n        {\n         \"userEnteredValue\": {\n          \"stringValue\": \"Urgency\"\n         },\n         \"userEnteredFormat\": {\n          \"textFormat\": {\n           \"bold\": true\n          }\n         }\n        },\n        {\n         \"userEnteredValue\": {\n          \"stringValue\": \"Emergency\"\n         },\n         \"userEnteredFormat\": {\n          \"textFormat\": {\n           \"bold\": true\n          }\n         }\n        },\n        {\n         \"userEnteredValue\": {\n          \"stringValue\": \"Real Job\"\n         },\n         \"userEnteredFormat\": {\n          \"textFormat\": {\n           \"bold\": true\n          }\n         }\n        },\n        {\n         \"userEnteredValue\": {\n          \"stringValue\": \"Booked\"\n         },\n         \"userEnteredFormat\": {\n          \"textFormat\": {\n           \"bold\": true\n          }\n         }\n        },\n        {\n         \"userEnteredValue\": {\n          \"stringValue\": \"Not Booked Reason\"\n         },\n         \"userEnteredFormat\": {\n          \"textFormat\": {\n           \"bold\": true\n          }\n         }\n        },\n        {\n         \"userEnteredValue\": {\n          \"stringValue\": \"Summary\"\n         },\n         \"userEnteredFormat\": {\n          \"textFormat\": {\n           \"bold\": true\n          }\n         }\n        },\n        {\n         \"userEnteredValue\": {\n          \"stringValue\": \"Duration (sec)\"\n         },\n         \"userEnteredFormat\": {\n          \"textFormat\": {\n           \"bold\": true\n          }\n         }\n        },\n        {\n         \"userEnteredValue\": {\n          \"stringValue\": \"Ended Reason\"\n         },\n         \"userEnteredFormat\": {\n          \"textFormat\": {\n           \"bold\": true\n          }\n         }\n        },\n        {\n         \"userEnteredValue\": {\n          \"stringValue\": \"Recording URL\"\n         },\n         \"userEnteredFormat\": {\n          \"textFormat\": {\n           \"bold\": true\n          }\n         }\n        }\n       ]\n      }\n     ]\n    }\n   ]\n  },\n  {\n   \"properties\": {\n    \"title\": \"SMS Outbox\",\n    \"gridProperties\": {\n     \"frozenRowCount\": 1\n    }\n   },\n   \"data\": [\n    {\n     \"startRow\": 0,\n     \"startColumn\": 0,\n     \"rowData\": [\n      {\n       \"values\": [\n        {\n         \"userEnteredValue\": {\n          \"stringValue\": \"Created At\"\n         },\n         \"userEnteredFormat\": {\n          \"textFormat\": {\n           \"bold\": true\n          }\n         }\n        },\n        {\n         \"userEnteredValue\": {\n          \"stringValue\": \"To\"\n         },\n         \"userEnteredFormat\": {\n          \"textFormat\": {\n           \"bold\": true\n          }\n         }\n        },\n        {\n         \"userEnteredValue\": {\n          \"stringValue\": \"Message\"\n         },\n         \"userEnteredFormat\": {\n          \"textFormat\": {\n           \"bold\": true\n          }\n         }\n        },\n        {\n         \"userEnteredValue\": {\n          \"stringValue\": \"Reason\"\n         },\n         \"userEnteredFormat\": {\n          \"textFormat\": {\n           \"bold\": true\n          }\n         }\n        },\n        {\n         \"userEnteredValue\": {\n          \"stringValue\": \"Status\"\n         },\n         \"userEnteredFormat\": {\n          \"textFormat\": {\n           \"bold\": true\n          }\n         }\n        },\n        {\n         \"userEnteredValue\": {\n          \"stringValue\": \"Call ID\"\n         },\n         \"userEnteredFormat\": {\n          \"textFormat\": {\n           \"bold\": true\n          }\n         }\n        }\n       ]\n      }\n     ]\n    }\n   ]\n  },\n  {\n   \"properties\": {\n    \"title\": \"Leads\",\n    \"gridProperties\": {\n     \"frozenRowCount\": 1\n    }\n   },\n   \"data\": [\n    {\n     \"startRow\": 0,\n     \"startColumn\": 0,\n     \"rowData\": [\n      {\n       \"values\": [\n        {\n         \"userEnteredValue\": {\n          \"stringValue\": \"Received At\"\n         },\n         \"userEnteredFormat\": {\n          \"textFormat\": {\n           \"bold\": true\n          }\n         }\n        },\n        {\n         \"userEnteredValue\": {\n          \"stringValue\": \"Name\"\n         },\n         \"userEnteredFormat\": {\n          \"textFormat\": {\n           \"bold\": true\n          }\n         }\n        },\n        {\n         \"userEnteredValue\": {\n          \"stringValue\": \"Phone\"\n         },\n         \"userEnteredFormat\": {\n          \"textFormat\": {\n           \"bold\": true\n          }\n         }\n        },\n        {\n         \"userEnteredValue\": {\n          \"stringValue\": \"Email\"\n         },\n         \"userEnteredFormat\": {\n          \"textFormat\": {\n           \"bold\": true\n          }\n         }\n        },\n        {\n         \"userEnteredValue\": {\n          \"stringValue\": \"Service\"\n         },\n         \"userEnteredFormat\": {\n          \"textFormat\": {\n           \"bold\": true\n          }\n         }\n        },\n        {\n         \"userEnteredValue\": {\n          \"stringValue\": \"Message\"\n         },\n         \"userEnteredFormat\": {\n          \"textFormat\": {\n           \"bold\": true\n          }\n         }\n        },\n        {\n         \"userEnteredValue\": {\n          \"stringValue\": \"Consent\"\n         },\n         \"userEnteredFormat\": {\n          \"textFormat\": {\n           \"bold\": true\n          }\n         }\n        },\n        {\n         \"userEnteredValue\": {\n          \"stringValue\": \"Action\"\n         },\n         \"userEnteredFormat\": {\n          \"textFormat\": {\n           \"bold\": true\n          }\n         }\n        },\n        {\n         \"userEnteredValue\": {\n          \"stringValue\": \"Status\"\n         },\n         \"userEnteredFormat\": {\n          \"textFormat\": {\n           \"bold\": true\n          }\n         }\n        }\n       ]\n      }\n     ]\n    }\n   ]\n  }\n ]\n}",
+        "options": {}
+      },
+      "id": "cff83290-8f31-41bc-8469-e155b475b59a",
+      "name": "Google Sheets: create the sheet",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const s = $input.first().json;\nreturn [{ json: {\n  sheetId: s.spreadsheetId,\n  sheetUrl: s.spreadsheetUrl,\n  tabs: (s.sheets || []).map(x => x.properties.title).join(', '),\n  nextStep: 'Put sheetId into .env as GOOGLE_SHEET_ID, then run: docker compose up -d --force-recreate n8n',\n} }];\n"
+      },
+      "id": "9d75e1b6-e6a7-4df9-9b97-8b30d2815e19",
+      "name": "Copy the sheetId from here",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Run it by hand": {
+      "main": [
+        [
+          {
+            "node": "Google Sheets: create the sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets: create the sheet": {
+      "main": [
+        [
+          {
+            "node": "Copy the sheetId from here",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [],
+  "pinData": {}
+}

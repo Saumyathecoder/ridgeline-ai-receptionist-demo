@@ -1,0 +1,129 @@
+{
+  "name": "3 - Vapi: Flag emergency (Ridgeline DEMO)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 3 · Flag emergency\nVapi calls this for burst pipes, flooding, gas smell, no heat in freezing weather, etc. (tool **flag_emergency**).\n\n1. Read the details\n2. Reply to Vapi right away (the caller shouldn't wait)\n3. Email an **URGENT** alert to the owner / on-call tech\n\n**Production:** the call would also be live-transferred to the on-call phone (Vapi transferCall). The free Vapi number is inbound-only, so the demo shows the fallback path: alert + call-back within 10 minutes.",
+        "height": 320,
+        "width": 560
+      },
+      "id": "01f0d38c-cb18-4703-a42f-ea5ff99fe993",
+      "name": "Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -360
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "vapi/flag-emergency",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "91f5645b-b8e5-4dbd-8872-f563050b8240",
+      "name": "Vapi tool call",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "8831ebc6-240a-467c-a209-4394816c307f"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Vapi sends: { message: { type: 'tool-calls', toolCallList: [ { id, function: { name, arguments } } ] } }\nconst body = $input.first().json.body || {};\nconst msg = body.message || {};\nconst call = (msg.toolCallList || [])[0]\n  || ((msg.toolWithToolCallList || [])[0] || {}).toolCall\n  || {};\nlet args = (call.function || {}).arguments || {};\nif (typeof args === 'string') { try { args = JSON.parse(args); } catch (e) { args = {}; } }\nconst toolCallId = call.id || 'test-call';\nconst callerNumber = ((msg.call || {}).customer || {}).number || (msg.customer || {}).number || '';\n\nconst labels = { burst_pipe: 'Burst pipe', flooding: 'Flooding', gas_smell: 'GAS SMELL', no_heat_freezing: 'No heat (freezing)',\n  no_ac_vulnerable: 'No AC (vulnerable people)', sewage_backup: 'Sewage backup', other: 'Emergency' };\nconst type = labels[args.emergency_type] || 'Emergency';\nconst es = args.language === 'es';\nconst result = es\n  ? 'Alerta enviada. Dile a la persona que el técnico de guardia le llamará en un máximo de 10 minutos.'\n  : 'Alert sent. Tell the caller the on-call technician will call them back within 10 minutes.';\nreturn [{ json: {\n  toolCallId, type,\n  subject: `URGENT - ${type} - ${args.address || 'address unknown'} (Ridgeline DEMO)`,\n  text: [\n    `EMERGENCY reported to the AI receptionist (DEMO).`, ``,\n    `Type: ${type}`,\n    `Name: ${args.customer_name || '-'}`,\n    `Phone: ${args.phone || callerNumber || '-'}`,\n    `Address: ${args.address || '-'}`,\n    `Details: ${args.details || '-'}`,\n    `Language: ${args.language || 'en'}`, ``,\n    `Call the customer back within 10 minutes.`,\n  ].join('\\n'),\n  response: { results: [{ name: 'flag_emergency', toolCallId, result }] },\n} }];\n"
+      },
+      "id": "c42054b8-67fb-42c4-bdc7-7c61aafb4d68",
+      "name": "Read emergency",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.response) }}",
+        "options": {}
+      },
+      "id": "acf01227-0c4b-489d-b2ea-47411455fa0f",
+      "name": "Reply to Vapi",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        520,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ ($vars.OWNER_EMAIL || $env.OWNER_EMAIL) }}",
+        "subject": "={{ $('Read emergency').first().json.subject }}",
+        "emailType": "text",
+        "message": "={{ $('Read emergency').first().json.text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "f8b452f8-ecdc-4cdf-9dc2-8905fcdf336c",
+      "name": "Gmail: URGENT alert to owner",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        780,
+        0
+      ],
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Vapi tool call": {
+      "main": [
+        [
+          {
+            "node": "Read emergency",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read emergency": {
+      "main": [
+        [
+          {
+            "node": "Reply to Vapi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reply to Vapi": {
+      "main": [
+        [
+          {
+            "node": "Gmail: URGENT alert to owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [],
+  "pinData": {}
+}

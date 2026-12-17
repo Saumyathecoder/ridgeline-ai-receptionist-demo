@@ -1,0 +1,62 @@
+{
+  "message": {
+    "type": "end-of-call-report",
+    "timestamp": 1797300100000,
+    "endedReason": "assistant-ended-call",
+    "startedAt": "2026-12-16T15:02:10.000Z",
+    "endedAt": "2026-12-16T15:04:05.000Z",
+    "cost": 0.0,
+    "artifact": {
+      "transcript": "AI: Thanks for calling Ridgeline Plumbing and Air, this is Riley. How can I help you today?\nUser: Hi, my kitchen sink is draining really slowly.\nAI: Sorry to hear that. Can I get your name?\nUser: Sam Carter.\nAI: Thanks Sam. Best number to reach you?\nUser: 404-555-0147.\nAI: And the service address?\nUser: 1200 Peachtree Street, Atlanta.\nAI: How soon do you need someone?\nUser: This week is fine. How much will it cost?\nAI: A technician gives an exact quote on site, before any work starts, so there are no surprises. I have Thursday between 10 AM and noon, or Friday between 2 and 4 PM.\nUser: Thursday works.\nAI: You're booked for Thursday between 10 AM and noon. Your confirmation number is RPA-4821. The technician calls 30 minutes before arriving.\nUser: Great, thanks.\nAI: Thanks for calling Ridgeline. Goodbye!",
+      "messages": [
+        {
+          "role": "bot",
+          "message": "Thanks for calling Ridgeline Plumbing and Air, this is Riley. How can I help you today?",
+          "secondsFromStart": 0.5
+        },
+        {
+          "role": "tool_calls",
+          "toolCalls": [
+            {
+              "id": "t1",
+              "type": "function",
+              "function": {
+                "name": "check_availability",
+                "arguments": "{\"urgency\":\"soon\",\"language\":\"en\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool_calls",
+          "toolCalls": [
+            {
+              "id": "t2",
+              "type": "function",
+              "function": {
+                "name": "book_appointment",
+                "arguments": "{\"customer_name\":\"Sam Carter\",\"phone\":\"404-555-0147\",\"address\":\"1200 Peachtree St, Atlanta\",\"issue\":\"Kitchen sink draining slowly\",\"slot_start\":\"2026-12-18T10:00:00-05:00\",\"language\":\"en\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool_call_result",
+          "name": "book_appointment",
+          "toolCallId": "t2",
+          "result": "Booked. Thursday Dec 18, 10 AM to 12 PM. Confirmation number R P A - 4 8 2 1."
+        }
+      ],
+      "recordingUrl": ""
+    },
+    "analysis": {},
+    "call": {
+      "id": "test-call-0002",
+      "type": "inboundPhoneCall",
+      "status": "ended"
+    },
+    "customer": {
+      "number": "+14045550147"
+    }
+  }
+}

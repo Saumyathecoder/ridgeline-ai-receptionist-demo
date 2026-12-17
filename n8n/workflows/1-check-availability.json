@@ -1,0 +1,176 @@
+{
+  "name": "1 - Vapi: Check availability (Ridgeline DEMO)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 1 · Check availability\nVapi calls this during the call (tool **check_availability**).\n\n1. Read the tool call\n2. Get the next 7 days of Google Calendar events\n3. Find free **2-hour windows** in business hours (Mon–Fri 8–6, Sat 9–1, Eastern)\n4. Reply to Vapi in its tool-result format: `{ results: [ { toolCallId, result } ] }`\n\nVapi waits up to 15 s, so this must be fast.",
+        "height": 280,
+        "width": 520
+      },
+      "id": "af78ac3e-9113-4bd8-be29-c59a7294f0a0",
+      "name": "Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -320
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "vapi/check-availability",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "a023a375-3db2-4e46-aa70-0cdc16ab98e9",
+      "name": "Vapi tool call",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "70595af2-2a35-4fb6-b0be-5aa27d2cd31d"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Vapi sends: { message: { type: 'tool-calls', toolCallList: [ { id, function: { name, arguments } } ] } }\nconst body = $input.first().json.body || {};\nconst msg = body.message || {};\nconst call = (msg.toolCallList || [])[0]\n  || ((msg.toolWithToolCallList || [])[0] || {}).toolCall\n  || {};\nlet args = (call.function || {}).arguments || {};\nif (typeof args === 'string') { try { args = JSON.parse(args); } catch (e) { args = {}; } }\nconst toolCallId = call.id || 'test-call';\nconst callerNumber = ((msg.call || {}).customer || {}).number || (msg.customer || {}).number || '';\n\nconst now = DateTime.now().setZone('America/New_York');\nreturn [{ json: {\n  toolCallId, args, callerNumber,\n  timeMin: now.toISO(),\n  timeMax: now.plus({ days: 7 }).endOf('day').toISO(),\n} }];\n"
+      },
+      "id": "36daad38-ff93-4afb-8597-1f7a98902a27",
+      "name": "Read tool call + search window",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://www.googleapis.com/calendar/v3/calendars/{{ encodeURIComponent(($vars.GOOGLE_CALENDAR_ID || $env.GOOGLE_CALENDAR_ID) || 'primary') }}/events",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleCalendarOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "timeMin",
+              "value": "={{ $json.timeMin }}"
+            },
+            {
+              "name": "timeMax",
+              "value": "={{ $json.timeMax }}"
+            },
+            {
+              "name": "singleEvents",
+              "value": "true"
+            },
+            {
+              "name": "orderBy",
+              "value": "startTime"
+            },
+            {
+              "name": "maxResults",
+              "value": "250"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "893db615-aba7-498e-9e62-0a5538c38196",
+      "name": "Google Calendar: get events",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        520,
+        0
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const req = $('Read tool call + search window').first().json;\nconst cal = $input.first().json;\nconst reply = (text, isError = false) => [{ json: { response: { results: [\n  isError ? { name: 'check_availability', toolCallId: req.toolCallId, error: text } : { name: 'check_availability', toolCallId: req.toolCallId, result: text }\n] } } }];\n\nif (cal.error || !Array.isArray(cal.items)) {\n  return reply('Calendar is not reachable right now. Tell the caller the office will call back today to confirm a time.', true);\n}\n\nconst zone = 'America/New_York';\n// Busy periods from the calendar (skip events marked \"free\"/transparent)\nconst busy = cal.items\n  .filter(e => e.status !== 'cancelled' && e.transparency !== 'transparent')\n  .map(e => {\n    if (e.start && e.start.date) { // all-day event(s) block whole days (Google's end.date is exclusive)\n      return { s: DateTime.fromISO(e.start.date, { zone }).startOf('day'), e: DateTime.fromISO(e.end.date, { zone }).startOf('day') };\n    }\n    return { s: DateTime.fromISO(e.start.dateTime, { zone }), e: DateTime.fromISO(e.end.dateTime, { zone }) };\n  });\n\n// Business hours -> start hours of the 2-hour windows (luxon weekday: 1 = Monday ... 7 = Sunday)\nconst windowStarts = { 1: [8, 10, 12, 14, 16], 2: [8, 10, 12, 14, 16], 3: [8, 10, 12, 14, 16],\n                       4: [8, 10, 12, 14, 16], 5: [8, 10, 12, 14, 16], 6: [9, 11], 7: [] };\nconst earliest = DateTime.now().setZone(zone).plus({ hours: 2 }); // need 2 h notice\nconst open = [];\nlet businessDays = 0;\nfor (let i = 0; i < 10 && businessDays < 3; i++) {\n  const day = DateTime.now().setZone(zone).plus({ days: i }).startOf('day');\n  const starts = windowStarts[day.weekday];\n  let dayHasWindow = false;\n  for (const h of starts) {\n    const s = day.set({ hour: h }), e = s.plus({ hours: 2 });\n    if (s < earliest) continue;\n    dayHasWindow = true;\n    const clash = busy.some(b => b.s < e && b.e > s);\n    if (!clash) open.push({ s, e });\n  }\n  if (dayHasWindow) businessDays++;\n}\n\nif (open.length === 0) {\n  return reply('No open windows in the next 3 business days. Take the caller\\'s details and say the office will call back today to find a time.');\n}\n\nconst lang = (req.args.language || 'en') === 'es' ? 'es' : 'en';\nconst label = (w) => w.s.setLocale(lang).toFormat(\"cccc LLL d\") + ', ' +\n  w.s.setLocale('en').toFormat('h a') + ' to ' + w.e.setLocale('en').toFormat('h a');\n// at most 2 windows per day, 6 in total, so the caller gets a choice of days\nconst perDay = {};\nconst picked = open.filter(w => (perDay[w.s.toISODate()] = (perDay[w.s.toISODate()] || 0) + 1) <= 2).slice(0, 6);\nconst list = picked.map((w, i) => `${i + 1}) ${label(w)} [slot_start: ${w.s.toISO({ suppressMilliseconds: true })}]`).join('; ');\nreturn reply(`Open 2-hour arrival windows (Eastern Time): ${list}. Offer the caller at most 2 or 3 of these in plain words (never read the slot_start). When they choose, pass that window's slot_start to book_appointment.`);\n"
+      },
+      "id": "c918ce79-d83c-46d7-b96e-059061b5da55",
+      "name": "Find open 2-hour windows",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        780,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.response) }}",
+        "options": {}
+      },
+      "id": "9a5c101d-7b65-4007-b44c-5a885f8455b3",
+      "name": "Reply to Vapi",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1040,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Vapi tool call": {
+      "main": [
+        [
+          {
+            "node": "Read tool call + search window",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read tool call + search window": {
+      "main": [
+        [
+          {
+            "node": "Google Calendar: get events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Calendar: get events": {
+      "main": [
+        [
+          {
+            "node": "Find open 2-hour windows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find open 2-hour windows": {
+      "main": [
+        [
+          {
+            "node": "Reply to Vapi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [],
+  "pinData": {}
+}
