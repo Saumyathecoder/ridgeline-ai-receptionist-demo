@@ -1,0 +1,34 @@
+{
+  "message": {
+    "timestamp": 1797300000000,
+    "type": "tool-calls",
+    "toolCallList": [
+      {
+        "id": "toolu_test_book",
+        "type": "function",
+        "function": {
+          "name": "book_appointment",
+          "arguments": {
+            "customer_name": "Sam Carter (TEST)",
+            "phone": "404-555-0147",
+            "address": "1200 Peachtree St, Atlanta",
+            "issue": "Kitchen sink draining slowly",
+            "urgency": "soon",
+            "slot_start": "FILLED_IN_BY_SCRIPT",
+            "language": "en"
+          }
+        }
+      }
+    ],
+    "call": {
+      "id": "test-call-0001",
+      "type": "webCall",
+      "customer": {
+        "number": "+14045550147"
+      }
+    },
+    "customer": {
+      "number": "+14045550147"
+    }
+  }
+}

@@ -1,0 +1,7 @@
+.env
+*.log
+n8n_data/
+node_modules/
+vapi/assistant.final.json
+__pycache__/
+*.pyc

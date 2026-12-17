@@ -1,0 +1,218 @@
+{
+  "_readme": "Template for the Vapi assistant. Do not paste this into Vapi by hand: run `python vapi/sync_assistant.py`, which fills in {{NGROK_DOMAIN}} from your .env, puts system-prompt.md + business/ridgeline-info.md into the system message, removes this _readme key, and creates or updates the assistant through the Vapi API. Voice: Azure 'en-US-EmmaMultilingualNeural' speaks English and Spanish with one voice (Vapi rejected 'multilingual-auto' on 2026-12-17). If Vapi rejects it, try 'emma'.",
+  "name": "Ridgeline Receptionist (DEMO)",
+  "firstMessage": "Thanks for calling Ridgeline Plumbing and Air, this is Riley. How can I help you today?",
+  "firstMessageMode": "assistant-speaks-first",
+  "transcriber": {
+    "provider": "deepgram",
+    "model": "nova-3",
+    "language": "multi"
+  },
+  "voice": {
+    "provider": "azure",
+    "voiceId": "en-US-EmmaMultilingualNeural"
+  },
+  "model": {
+    "provider": "google",
+    "model": "gemini-3.8-flash",
+    "temperature": 0.3,
+    "messages": [
+      {
+        "role": "system",
+        "content": "{{SYSTEM_PROMPT}}"
+      }
+    ],
+    "tools": [
+      {
+        "type": "function",
+        "function": {
+          "name": "check_availability",
+          "description": "Get the open 2-hour appointment windows for a regular (non-emergency) service visit in the next few business days. Call this after you know the caller's problem and urgency.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "urgency": {
+                "type": "string",
+                "enum": [
+                  "soon",
+                  "flexible"
+                ],
+                "description": "soon = wants it this week; flexible = any time"
+              },
+              "preferred_day": {
+                "type": "string",
+                "description": "Optional. The day or time of day the caller prefers, in their words, e.g. 'Friday morning'."
+              },
+              "language": {
+                "type": "string",
+                "enum": [
+                  "en",
+                  "es"
+                ],
+                "description": "Language of the call"
+              }
+            },
+            "required": [
+              "urgency",
+              "language"
+            ]
+          }
+        },
+        "server": {
+          "url": "https://{{NGROK_DOMAIN}}/webhook/vapi/check-availability",
+          "timeoutSeconds": 15
+        },
+        "messages": [
+          {
+            "type": "request-failed",
+            "role": "system",
+            "content": "The tool failed. Apologize briefly in the caller's language, say the office will call them back today to confirm, and make sure you have their name, phone number and address. Do not retry more than once."
+          }
+        ]
+      },
+      {
+        "type": "function",
+        "function": {
+          "name": "book_appointment",
+          "description": "Book the appointment window the caller chose. Only call this after the caller confirmed one of the windows returned by check_availability.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "customer_name": {
+                "type": "string",
+                "description": "Caller's full name"
+              },
+              "phone": {
+                "type": "string",
+                "description": "Best callback number"
+              },
+              "address": {
+                "type": "string",
+                "description": "Service address: street and city"
+              },
+              "issue": {
+                "type": "string",
+                "description": "Short description of the problem"
+              },
+              "urgency": {
+                "type": "string",
+                "enum": [
+                  "soon",
+                  "flexible"
+                ]
+              },
+              "slot_start": {
+                "type": "string",
+                "description": "The slot_start value of the chosen window, exactly as check_availability returned it"
+              },
+              "language": {
+                "type": "string",
+                "enum": [
+                  "en",
+                  "es"
+                ]
+              }
+            },
+            "required": [
+              "customer_name",
+              "phone",
+              "address",
+              "issue",
+              "slot_start",
+              "language"
+            ]
+          }
+        },
+        "server": {
+          "url": "https://{{NGROK_DOMAIN}}/webhook/vapi/book-appointment",
+          "timeoutSeconds": 15
+        },
+        "messages": [
+          {
+            "type": "request-failed",
+            "role": "system",
+            "content": "The tool failed. Apologize briefly in the caller's language, say the office will call them back today to confirm, and make sure you have their name, phone number and address. Do not retry more than once."
+          }
+        ]
+      },
+      {
+        "type": "function",
+        "function": {
+          "name": "flag_emergency",
+          "description": "Alert the on-call technician about an EMERGENCY (burst pipe, flooding, gas smell, no heat in freezing weather, no AC with vulnerable people, sewage backup). Call it as soon as you have the caller's phone number and address.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "customer_name": {
+                "type": "string"
+              },
+              "phone": {
+                "type": "string"
+              },
+              "address": {
+                "type": "string"
+              },
+              "emergency_type": {
+                "type": "string",
+                "enum": [
+                  "burst_pipe",
+                  "flooding",
+                  "gas_smell",
+                  "no_heat_freezing",
+                  "no_ac_vulnerable",
+                  "sewage_backup",
+                  "other"
+                ]
+              },
+              "details": {
+                "type": "string",
+                "description": "What the caller said, in one or two sentences"
+              },
+              "language": {
+                "type": "string",
+                "enum": [
+                  "en",
+                  "es"
+                ]
+              }
+            },
+            "required": [
+              "phone",
+              "address",
+              "emergency_type",
+              "language"
+            ]
+          }
+        },
+        "server": {
+          "url": "https://{{NGROK_DOMAIN}}/webhook/vapi/flag-emergency",
+          "timeoutSeconds": 15
+        },
+        "messages": [
+          {
+            "type": "request-failed",
+            "role": "system",
+            "content": "The tool failed. Apologize briefly in the caller's language, say the office will call them back today to confirm, and make sure you have their name, phone number and address. Do not retry more than once."
+          }
+        ]
+      },
+      {
+        "type": "endCall"
+      }
+    ]
+  },
+  "server": {
+    "url": "https://{{NGROK_DOMAIN}}/webhook/vapi/events",
+    "timeoutSeconds": 20
+  },
+  "serverMessages": [
+    "end-of-call-report",
+    "tool-calls"
+  ],
+  "endCallMessage": "Thanks for calling Ridgeline. Goodbye!",
+  "maxDurationSeconds": 300,
+  "metadata": {
+    "demo": "true",
+    "company": "Ridgeline Plumbing & Air (fictional)"
+  }
+}

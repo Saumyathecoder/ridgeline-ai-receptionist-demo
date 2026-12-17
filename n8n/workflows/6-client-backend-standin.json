@@ -1,0 +1,70 @@
+{
+  "name": "6 - Stand-in: client backend webhook (Ridgeline DEMO)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 6 · Stand-in for the client's backend\nThe agency's own system receives every call record on a webhook. For the demo, this workflow plays that role: workflow 4 POSTs here, and you can open the execution to show the JSON that arrived.\n\nIn production, replace `CLIENT_BACKEND_WEBHOOK_URL` in `.env` with the client's real URL.",
+        "height": 260,
+        "width": 520
+      },
+      "id": "448ee866-9a0b-4dbb-962f-4c5c2e0926bf",
+      "name": "Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -300
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "demo/client-backend",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "ebe1108b-a1af-49b6-a81a-d0ec3826c73b",
+      "name": "Client backend receives call record",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "010d7c07-1ec9-45b6-bede-7d9c007742b0"
+    },
+    {
+      "parameters": {},
+      "id": "7f20e71d-3dac-4a37-9d07-d1abc9611202",
+      "name": "Received (look at the JSON here)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        260,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Client backend receives call record": {
+      "main": [
+        [
+          {
+            "node": "Received (look at the JSON here)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [],
+  "pinData": {}
+}

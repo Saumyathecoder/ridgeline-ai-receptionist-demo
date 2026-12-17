@@ -1,0 +1,33 @@
+{
+  "message": {
+    "timestamp": 1797300000000,
+    "type": "tool-calls",
+    "toolCallList": [
+      {
+        "id": "toolu_test_emergency",
+        "type": "function",
+        "function": {
+          "name": "flag_emergency",
+          "arguments": {
+            "customer_name": "Jordan Lee (TEST)",
+            "phone": "404-555-0199",
+            "address": "77 Ponce de Leon Ave, Atlanta",
+            "emergency_type": "burst_pipe",
+            "details": "Pipe burst in the basement, water spreading. Caller has not found the main valve.",
+            "language": "en"
+          }
+        }
+      }
+    ],
+    "call": {
+      "id": "test-call-0001",
+      "type": "webCall",
+      "customer": {
+        "number": "+14045550147"
+      }
+    },
+    "customer": {
+      "number": "+14045550147"
+    }
+  }
+}

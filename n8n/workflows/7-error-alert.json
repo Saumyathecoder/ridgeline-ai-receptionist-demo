@@ -1,0 +1,72 @@
+{
+  "name": "7 - Error alert: email me when any workflow fails (Ridgeline DEMO)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 7 · Error alert\nIf any workflow fails, n8n runs this one and emails `OWNER_EMAIL` with the workflow name, the failed node and a link to the execution.\n\n**Set up once:** open each of workflows 1–6 → **⋯ → Settings → Error workflow** → choose this workflow → Save → Publish.\n\nIn production the alert goes to the developer (you), so you know about a broken line before the client does.",
+        "height": 260,
+        "width": 520
+      },
+      "id": "8196d358-0872-42bd-b016-483efd87593a",
+      "name": "Note 7",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -300
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "936a33b3-3d90-4d41-9518-eef126c64b5b",
+      "name": "A workflow failed",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ ($vars.OWNER_EMAIL || $env.OWNER_EMAIL) }}",
+        "subject": "=n8n ERROR - {{ $json.workflow.name }} (Ridgeline DEMO)",
+        "emailType": "text",
+        "message": "=Workflow: {{ $json.workflow.name }}\nFailed node: {{ $json.execution.lastNodeExecuted || '-' }}\nError: {{ ($json.execution.error || {}).message || '-' }}\nExecution: {{ $json.execution.url || '-' }}\nTime: {{ $now.setZone('America/New_York').toFormat('yyyy-LL-dd HH:mm') }} ET",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "8100ffa7-0614-4e38-969d-1db737a520e3",
+      "name": "Gmail: error alert to me",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        260,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "A workflow failed": {
+      "main": [
+        [
+          {
+            "node": "Gmail: error alert to me",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [],
+  "pinData": {}
+}

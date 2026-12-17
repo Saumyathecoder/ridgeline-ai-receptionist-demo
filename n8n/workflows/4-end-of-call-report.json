@@ -1,0 +1,449 @@
+{
+  "name": "4 - Vapi: End-of-call report (Ridgeline DEMO)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 4 · After every call\nVapi sends the **end-of-call report** here (assistant Server URL).\n\n1. Pull out the facts (caller, duration, which tools were used)\n2. **Gemini** (free tier) writes a summary and scores the call: real job? booked? if not, why?\n3. Log a row in the Sheet → **Calls** tab\n4. Email the summary to the owner\n5. POST the record to the client's backend webhook (here: a stand-in workflow)\n6. If the caller hung up before booking → write a **missed-call text-back** to the **SMS Outbox** tab as **DRY RUN** (real SMS needs the client's A2P-registered Twilio)",
+        "height": 360,
+        "width": 620
+      },
+      "id": "a03a1eb5-3e1e-4323-979b-875373549801",
+      "name": "Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -420
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "vapi/events",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "afee6ff0-ffb2-4cce-8300-18fe3e6495b3",
+      "name": "Vapi server message",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "c01003bf-9758-493b-9c6b-73d9eab65411"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "8f976276-5803-4f69-aa0a-656d80369291",
+              "leftValue": "={{ !!($json.body.message && $json.body.message.type === 'end-of-call-report') }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "b80fa953-2b9d-45a4-a5e3-f202227ce4e7",
+      "name": "Is it the end-of-call report?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        260,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const m = $input.first().json.body.message;\nconst art = m.artifact || {};\nconst messages = art.messages || [];\nconst toolNames = [];\nlet bookingArgs = {}, emergencyArgs = {}, bookedOk = false;\nfor (const x of messages) {\n  for (const tc of (x.toolCalls || [])) {\n    const name = (tc.function || {}).name;\n    let a = (tc.function || {}).arguments || {};\n    if (typeof a === 'string') { try { a = JSON.parse(a); } catch (e) { a = {}; } }\n    if (name) toolNames.push(name);\n    if (name === 'book_appointment') bookingArgs = a;\n    if (name === 'flag_emergency') emergencyArgs = a;\n  }\n  if ((x.role === 'tool_call_result' || x.role === 'tool') && /^Booked\\./.test(String(x.result || x.content || ''))) bookedOk = true;\n}\nconst started = m.startedAt ? DateTime.fromISO(m.startedAt) : null;\nconst ended = m.endedAt ? DateTime.fromISO(m.endedAt) : null;\nconst duration = started && ended ? Math.round(ended.diff(started, 'seconds').seconds) : (m.durationSeconds || 0);\nconst call = m.call || {};\nreturn [{ json: {\n  callId: call.id || '',\n  callerNumber: (m.customer || call.customer || {}).number || (call.type === 'webCall' ? 'web call (browser test)' : ''),\n  callTime: (started || DateTime.now()).setZone('America/New_York').toFormat('yyyy-LL-dd HH:mm'),\n  duration,\n  endedReason: m.endedReason || '',\n  recordingUrl: art.recordingUrl || '',\n  transcript: (art.transcript || '').slice(0, 12000),\n  toolsUsed: [...new Set(toolNames)],\n  bookedByTool: bookedOk,\n  emergencyFlagged: toolNames.includes('flag_emergency'),\n  bookingArgs, emergencyArgs,\n} }];\n"
+      },
+      "id": "ee72643d-0fe4-413c-a607-d1f109a05f75",
+      "name": "Extract call facts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        520,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://generativelanguage.googleapis.com/v1beta/models/{{ ($vars.GEMINI_MODEL || $env.GEMINI_MODEL) || 'gemini-3.5-flash-lite' }}:generateContent",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  contents: [{ role: 'user', parts: [{ text:\n    'You review phone calls for Ridgeline Plumbing & Air (a demo home-services company). ' +\n    'Read the call transcript and facts, then answer ONLY with JSON using exactly these keys: ' +\n    '{\"caller_name\": string, \"language\": \"en\"|\"es\", \"issue\": string (max 12 words), ' +\n    '\"urgency\": \"emergency\"|\"soon\"|\"flexible\"|\"unknown\", \"real_job\": boolean (a real service need, not spam/sales/wrong number), ' +\n    '\"booked\": boolean, \"not_booked_reason\": string (empty if booked), \"summary\": string (2-3 sentences for the business owner)}.\\n\\n' +\n    'FACTS: tools used = ' + $json.toolsUsed.join(', ') + '; booking confirmed by system = ' + $json.bookedByTool + '; emergency flagged = ' + $json.emergencyFlagged + '; ended reason = ' + $json.endedReason + '; duration = ' + $json.duration + ' s.\\n\\n' +\n    'TRANSCRIPT:\\n' + ($json.transcript || '(empty)')\n  }] }],\n  generationConfig: { responseMimeType: 'application/json', temperature: 0.2 }\n}) }}",
+        "options": {}
+      },
+      "id": "fff50a9f-986c-4432-b087-4146eb04a2cd",
+      "name": "Gemini: summarize + score the call",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        780,
+        -20
+      ],
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "jsCode": "const f = $('Extract call facts').first().json;\nconst g = $input.first().json;\nlet ai = {};\ntry {\n  const text = g.candidates[0].content.parts.map(p => p.text || '').join('');\n  ai = JSON.parse(text.replace(/^```json\\s*|```\\s*$/g, ''));\n} catch (e) { ai = {}; }\nconst booked = f.bookedByTool || ai.booked === true;\nconst emergency = f.emergencyFlagged || ai.urgency === 'emergency';\nconst name = ai.caller_name || f.bookingArgs.customer_name || f.emergencyArgs.customer_name || '';\nconst lang = ai.language === 'es' ? 'es' : 'en';\nconst realJob = ai.real_job !== false;\nconst summary = ai.summary || (g.error ? 'AI summary unavailable (Gemini error - check the Gemini credential and GEMINI_MODEL).' : 'No summary.');\nconst hungUpBeforeBooking = !booked && !emergency && realJob && f.duration >= 10 &&\n  /customer-ended-call|customer-did-not-answer|silence-timed-out|exceeded-max-duration/.test(f.endedReason);\nconst smsTo = (f.bookingArgs.phone || f.callerNumber || '');\nconst smsText = lang === 'es'\n  ? `Hola${name ? ' ' + name.split(' ')[0] : ''}, le habla Ridgeline Plumbing & Air. Vimos que se cortó su llamada. ¿Quiere que le agendemos una visita? Responda a este mensaje.`\n  : `Hi${name ? ' ' + name.split(' ')[0] : ''}, this is Ridgeline Plumbing & Air. Looks like we got cut off - want us to get you on the schedule? Just reply to this text.`;\nconst yesNo = b => b ? 'Yes' : 'No';\nreturn [{ json: {\n  // one row for the \"Calls\" tab, in column order\n  row: [f.callTime, f.callId, f.callerNumber, name, lang, ai.issue || '', ai.urgency || (emergency ? 'emergency' : 'unknown'),\n        yesNo(emergency), yesNo(realJob), yesNo(booked), booked ? '' : (ai.not_booked_reason || ''), summary,\n        f.duration, f.endedReason, f.recordingUrl],\n  record: { callId: f.callId, callTime: f.callTime, callerNumber: f.callerNumber, name, language: lang, issue: ai.issue || '',\n            urgency: ai.urgency || '', emergency, realJob, booked, notBookedReason: ai.not_booked_reason || '', summary,\n            durationSeconds: f.duration, endedReason: f.endedReason, recordingUrl: f.recordingUrl, source: 'ridgeline-demo' },\n  emailSubject: `${emergency ? 'URGENT - ' : ''}Call summary: ${name || f.callerNumber || 'caller'} - ${booked ? 'BOOKED' : 'not booked'} (Ridgeline DEMO)`,\n  emailText: [\n    `Call at ${f.callTime} (${f.duration} s) from ${f.callerNumber || 'unknown'}`, ``,\n    summary, ``,\n    `Caller: ${name || '-'}   Language: ${lang}`,\n    `Issue: ${ai.issue || '-'}   Urgency: ${ai.urgency || '-'}`,\n    `Real job: ${yesNo(realJob)}   Booked: ${yesNo(booked)}${booked ? '' : '   Why not: ' + (ai.not_booked_reason || '-')}`,\n    `Emergency: ${yesNo(emergency)}`,\n    f.recordingUrl ? `Recording: ${f.recordingUrl}` : '',\n  ].join('\\n'),\n  needsTextBack: hungUpBeforeBooking && !!smsTo,\n  sms: { to: smsTo, text: smsText },\n} }];\n"
+      },
+      "id": "454dbb08-325c-4281-b50a-f3887be61afc",
+      "name": "Build call record",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://sheets.googleapis.com/v4/spreadsheets/{{ ($vars.GOOGLE_SHEET_ID || $env.GOOGLE_SHEET_ID) }}/values/{{ encodeURIComponent('Calls!A1') }}:append",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "valueInputOption",
+              "value": "RAW"
+            },
+            {
+              "name": "insertDataOption",
+              "value": "INSERT_ROWS"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ values: [ $('Build call record').first().json.row ] }) }}",
+        "options": {}
+      },
+      "id": "02c501ac-db98-441a-ac2d-80fedbf8d9b2",
+      "name": "Google Sheets: add row to Calls",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1300,
+        -20
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ ($vars.OWNER_EMAIL || $env.OWNER_EMAIL) }}",
+        "subject": "={{ $('Build call record').first().json.emailSubject }}",
+        "emailType": "text",
+        "message": "={{ $('Build call record').first().json.emailText }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "cda2e4aa-7950-4dc9-9dc1-38b2b4771f91",
+      "name": "Gmail: summary to owner",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1560,
+        -20
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($vars.CLIENT_BACKEND_WEBHOOK_URL || $env.CLIENT_BACKEND_WEBHOOK_URL) }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Build call record').first().json.record) }}",
+        "options": {}
+      },
+      "id": "39eab73e-9a62-4af3-a26b-d6e9d58f7f0c",
+      "name": "POST to client backend webhook",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1820,
+        -20
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "84d83fc4-29cb-43be-a784-129169e1e9ea",
+              "leftValue": "={{ $('Build call record').first().json.needsTextBack }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "383d3b05-f674-4dfa-9563-79923b7aa811",
+      "name": "Caller hung up before booking?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2080,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const r = $('Build call record').first().json;\nconst now = DateTime.now().setZone('America/New_York').toFormat('yyyy-LL-dd HH:mm');\nreturn [{ json: { row: [now, r.sms.to, r.sms.text, 'Caller hung up before booking', \"DRY RUN - would send via client's Twilio\", r.record.callId], sms: r.sms } }];\n"
+      },
+      "id": "69ca8bc3-bd68-45d6-bd74-b303b9dd0444",
+      "name": "Missed-call text-back (DRY RUN)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2340,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://sheets.googleapis.com/v4/spreadsheets/{{ ($vars.GOOGLE_SHEET_ID || $env.GOOGLE_SHEET_ID) }}/values/{{ encodeURIComponent('SMS Outbox!A1') }}:append",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "valueInputOption",
+              "value": "RAW"
+            },
+            {
+              "name": "insertDataOption",
+              "value": "INSERT_ROWS"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ values: [ $json.row ] }) }}",
+        "options": {}
+      },
+      "id": "2080e4a7-cef2-4dd6-b54e-6fbd467d204e",
+      "name": "Google Sheets: add row to SMS Outbox",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2600,
+        -120
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "from": "+10000000000",
+        "to": "={{ $('Missed-call text-back (DRY RUN)').first().json.sms.to }}",
+        "message": "={{ $('Missed-call text-back (DRY RUN)').first().json.sms.text }}",
+        "options": {}
+      },
+      "id": "ffe8fce7-6a64-4fad-bc54-5f384c772c18",
+      "name": "Twilio: send SMS (needs client's A2P Twilio)",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        2860,
+        -120
+      ],
+      "disabled": true,
+      "notes": "Disabled on purpose: US SMS needs a paid, A2P 10DLC-registered Twilio account. In the client's account this is switched on.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {},
+      "id": "4077c867-1cd1-42ac-81c0-9f8b1e50bc48",
+      "name": "Jobber: log the call on the client (Day 2)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2340,
+        120
+      ],
+      "disabled": true,
+      "notes": "Placeholder for Day 2 (Jobber test account).",
+      "notesInFlow": true
+    }
+  ],
+  "connections": {
+    "Vapi server message": {
+      "main": [
+        [
+          {
+            "node": "Is it the end-of-call report?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is it the end-of-call report?": {
+      "main": [
+        [
+          {
+            "node": "Extract call facts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract call facts": {
+      "main": [
+        [
+          {
+            "node": "Gemini: summarize + score the call",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini: summarize + score the call": {
+      "main": [
+        [
+          {
+            "node": "Build call record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build call record": {
+      "main": [
+        [
+          {
+            "node": "Google Sheets: add row to Calls",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets: add row to Calls": {
+      "main": [
+        [
+          {
+            "node": "Gmail: summary to owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail: summary to owner": {
+      "main": [
+        [
+          {
+            "node": "POST to client backend webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST to client backend webhook": {
+      "main": [
+        [
+          {
+            "node": "Caller hung up before booking?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Caller hung up before booking?": {
+      "main": [
+        [
+          {
+            "node": "Missed-call text-back (DRY RUN)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Jobber: log the call on the client (Day 2)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Missed-call text-back (DRY RUN)": {
+      "main": [
+        [
+          {
+            "node": "Google Sheets: add row to SMS Outbox",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets: add row to SMS Outbox": {
+      "main": [
+        [
+          {
+            "node": "Twilio: send SMS (needs client's A2P Twilio)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [],
+  "pinData": {}
+}

@@ -1,0 +1,512 @@
+{
+  "name": "2 - Vapi: Book appointment (Ridgeline DEMO)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 2 · Book appointment\nVapi calls this when the caller picks a window (tool **book_appointment**).\n\n1. Read the details (name, phone, address, issue, slot_start)\n2. Double-check the window is still free in Google Calendar\n3. Create the calendar event (2 hours)\n4. Reply to Vapi with a confirmation number to read back\n\n5. **Jobber** (switched off until connected): create the client + request with the visit",
+        "height": 300,
+        "width": 540
+      },
+      "id": "47e05f5c-7b20-44d2-8efb-22fb7248d37e",
+      "name": "Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -340
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "vapi/book-appointment",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "25b1cdb9-1057-410f-a79c-4deecb0f301e",
+      "name": "Vapi tool call",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "577bd7df-ec13-4ef9-89ba-4e481b9583f4"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Vapi sends: { message: { type: 'tool-calls', toolCallList: [ { id, function: { name, arguments } } ] } }\nconst body = $input.first().json.body || {};\nconst msg = body.message || {};\nconst call = (msg.toolCallList || [])[0]\n  || ((msg.toolWithToolCallList || [])[0] || {}).toolCall\n  || {};\nlet args = (call.function || {}).arguments || {};\nif (typeof args === 'string') { try { args = JSON.parse(args); } catch (e) { args = {}; } }\nconst toolCallId = call.id || 'test-call';\nconst callerNumber = ((msg.call || {}).customer || {}).number || (msg.customer || {}).number || '';\n\nconst zone = 'America/New_York';\nconst start = DateTime.fromISO(String(args.slot_start || ''), { zone });\nconst confirmation = 'RPA-' + Math.floor(1000 + Math.random() * 9000);\nreturn [{ json: {\n  toolCallId, callerNumber, args, confirmation,\n  valid: start.isValid,\n  start: start.isValid ? start.toISO() : null,\n  end: start.isValid ? start.plus({ hours: 2 }).toISO() : null,\n} }];\n"
+      },
+      "id": "c12889ee-0250-450e-bf17-c1da7884c6d5",
+      "name": "Read booking request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://www.googleapis.com/calendar/v3/calendars/{{ encodeURIComponent(($vars.GOOGLE_CALENDAR_ID || $env.GOOGLE_CALENDAR_ID) || 'primary') }}/events",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleCalendarOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "timeMin",
+              "value": "={{ $json.start }}"
+            },
+            {
+              "name": "timeMax",
+              "value": "={{ $json.end }}"
+            },
+            {
+              "name": "singleEvents",
+              "value": "true"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "47911e9f-7828-4de7-957f-793368464df9",
+      "name": "Google Calendar: is the window still free?",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        520,
+        0
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const req = $('Read booking request').first().json;\nconst cal = $input.first().json;\nconst out = (text, ok, isError = false) => [{ json: { ok, response: { results: [\n  isError ? { name: 'book_appointment', toolCallId: req.toolCallId, error: text } : { name: 'book_appointment', toolCallId: req.toolCallId, result: text }\n] } } }];\nif (!req.valid) return out('The slot_start was not valid. Call check_availability again and use one of its slot_start values.', false);\nif (cal.error || !Array.isArray(cal.items)) return out('Calendar is not reachable. Tell the caller the office will call back today to confirm.', false, true);\nconst taken = cal.items.some(e => e.status !== 'cancelled' && e.transparency !== 'transparent');\nif (taken) return out('That window was just taken. Call check_availability again and offer the caller other windows.', false);\nreturn [{ json: { ok: true } }];\n"
+      },
+      "id": "114ea515-286b-4b85-b446-1100dc050541",
+      "name": "Decide: book or not",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        780,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "41ab4bac-3311-47e8-868f-b70b6a8f5803",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "bd102407-5e10-4d60-b73b-59b73883dcad",
+      "name": "Window free?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1040,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://www.googleapis.com/calendar/v3/calendars/{{ encodeURIComponent(($vars.GOOGLE_CALENDAR_ID || $env.GOOGLE_CALENDAR_ID) || 'primary') }}/events",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleCalendarOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  summary: 'Service call: ' + ($('Read booking request').first().json.args.issue || 'Service visit') + ' - ' + ($('Read booking request').first().json.args.customer_name || 'Customer') + ' (DEMO)',\n  location: $('Read booking request').first().json.args.address || '',\n  description: 'Booked by the AI receptionist (DEMO)\\n' +\n    'Confirmation: ' + $('Read booking request').first().json.confirmation + '\\n' +\n    'Name: ' + ($('Read booking request').first().json.args.customer_name || '') + '\\n' +\n    'Phone: ' + ($('Read booking request').first().json.args.phone || $('Read booking request').first().json.callerNumber || '') + '\\n' +\n    'Address: ' + ($('Read booking request').first().json.args.address || '') + '\\n' +\n    'Problem: ' + ($('Read booking request').first().json.args.issue || '') + '\\n' +\n    'Urgency: ' + ($('Read booking request').first().json.args.urgency || '') + '\\n' +\n    'Language: ' + ($('Read booking request').first().json.args.language || 'en'),\n  start: { dateTime: $('Read booking request').first().json.start, timeZone: 'America/New_York' },\n  end: { dateTime: $('Read booking request').first().json.end, timeZone: 'America/New_York' }\n}) }}",
+        "options": {}
+      },
+      "id": "e34838cd-57a6-46ae-be1e-306d075c493b",
+      "name": "Google Calendar: create event",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1300,
+        -100
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const req = $('Read booking request').first().json;\nconst created = $input.first().json;\nconst results = created.error || !created.id\n  ? [{ name: 'book_appointment', toolCallId: req.toolCallId, error: 'Could not save the booking. Tell the caller the office will call back today to confirm.' }]\n  : [{ name: 'book_appointment', toolCallId: req.toolCallId, result:\n      `Booked. ${DateTime.fromISO(req.start).setZone('America/New_York').toFormat(\"cccc LLL d\")}, ` +\n      `${DateTime.fromISO(req.start).setZone('America/New_York').toFormat('h a')} to ${DateTime.fromISO(req.end).setZone('America/New_York').toFormat('h a')}. ` +\n      `Confirmation number ${req.confirmation.replace('RPA-', '').split('').join(' ')}. The technician calls 30 minutes before arriving.` }];\nreturn [{ json: { response: { results } } }];\n"
+      },
+      "id": "78f0f8e9-5947-4e1c-9d40-cae90baec4ab",
+      "name": "Confirmation for the caller",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1560,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.response) }}",
+        "options": {}
+      },
+      "id": "a8447521-8772-4e27-a1b5-d45d71414d37",
+      "name": "Reply to Vapi",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2080,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Turn the booking into Jobber's format. Runs AFTER the caller got their confirmation.\n// Only for real bookings: stop here if the calendar step failed.\nconst booked = $('Confirmation for the caller').first().json.response.results[0];\nif (booked.error) return [];\nconst r = $('Read booking request').first().json;\nconst a = r.args || {};\nconst zone = 'America/New_York';\nconst parts = String(a.customer_name || 'Customer').trim().split(/\\s+/);\nconst firstName = parts.length > 1 ? parts.slice(0, -1).join(' ') : parts[0];\nconst lastName = parts.length > 1 ? parts[parts.length - 1] : '(caller)';\n// \"1200 Peachtree St, Atlanta\" or \"55 Main St, Decatur, GA 30030\"\nconst bits = String(a.address || '').split(',').map(s => s.trim()).filter(Boolean);\nconst stateZip = (bits[2] || '').match(/([A-Za-z]{2})\\s*(\\d{5})?/);\nconst address = { street1: bits[0] || '', city: bits[1] || '', province: stateZip ? stateZip[1].toUpperCase() : 'GA', country: 'United States' };\nif (stateZip && stateZip[2]) address.postalCode = stateZip[2];\nconst s = DateTime.fromISO(r.start).setZone(zone), e = DateTime.fromISO(r.end).setZone(zone);\nconst at = d => ({ date: d.toFormat('yyyy-LL-dd'), time: d.toFormat('HH:mm:ss'), timezone: zone });\nconst instructions = [\n  `Booked by the AI receptionist (DEMO). Confirmation ${r.confirmation}.`,\n  `Problem: ${a.issue || '-'}`, `Urgency: ${a.urgency || '-'}`, `Language: ${a.language || 'en'}`,\n  `Phone: ${a.phone || r.callerNumber || '-'}`,\n].join('\\n');\nreturn [{ json: {\n  clientQuery: {\n    query: 'mutation CreateClient($input: ClientCreateInput!) { clientCreate(input: $input) { client { id } userErrors { message path } } }',\n    variables: { input: {\n      firstName, lastName,\n      phones: [{ number: a.phone || r.callerNumber || '', description: 'MAIN', primary: true }],\n    } },\n  },\n  address,\n  requestTitle: `${a.issue || 'Service visit'} (AI receptionist, ${r.confirmation})`,\n  assessment: { instructions, schedule: { startAt: at(s), endAt: at(e) } },\n} }];\n"
+      },
+      "id": "24f62f34-762c-491a-8e49-6e71f9435605",
+      "name": "Jobber: prepare client + request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2040,
+        120
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.getjobber.com/api/graphql",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-JOBBER-GRAPHQL-VERSION",
+              "value": "={{ ($vars.JOBBER_GRAPHQL_VERSION || $env.JOBBER_GRAPHQL_VERSION) || '2025-04-16' }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.clientQuery) }}",
+        "options": {}
+      },
+      "id": "ddb360e5-cecd-420e-a603-c4e5dd162322",
+      "name": "Jobber: create client",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2280,
+        120
+      ],
+      "onError": "continueRegularOutput",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Build the request (with the visit) for this client and property.\nconst p = $('Jobber: prepare client + request').first().json;\nconst prev = $('Jobber: property for this client').first().json;\nconst res = $input.first().json;\nconst made = ((res.data || {}).propertyCreate || {});\nconst propertyId = ((made.properties || [])[0] || {}).id;\nconst errors = prev.errors.concat((res.errors || []).map(x => x.message), (made.userErrors || []).map(x => x.message));\nif (res.error) errors.push(res.error.message || String(res.error));\nconst input = { clientId: prev.clientId, title: p.requestTitle, assessment: p.assessment };\nif (propertyId) input.propertyId = propertyId;\nreturn [{ json: {\n  clientId: prev.clientId, propertyId: propertyId || null,\n  clientErrors: errors,\n  requestQuery: {\n    query: 'mutation CreateRequest($input: RequestCreateInput!) { requestCreate(input: $input) { request { id title } userErrors { message path } } }',\n    variables: { input },\n  },\n} }];\n"
+      },
+      "id": "a72f0219-b565-4393-a810-189a96332c41",
+      "name": "Jobber: request for this client",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3000,
+        120
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.getjobber.com/api/graphql",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-JOBBER-GRAPHQL-VERSION",
+              "value": "={{ ($vars.JOBBER_GRAPHQL_VERSION || $env.JOBBER_GRAPHQL_VERSION) || '2025-04-16' }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.requestQuery) }}",
+        "options": {}
+      },
+      "id": "45083c8d-508f-4a4c-a2ad-6359f8ed350f",
+      "name": "Jobber: create request + visit",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3240,
+        120
+      ],
+      "onError": "continueRegularOutput",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// What happened in Jobber (open this node in Executions to check).\nconst prev = $('Jobber: request for this client').first().json;\nconst res = $input.first().json;\nconst created = ((res.data || {}).requestCreate || {});\nconst errors = prev.clientErrors.concat((res.errors || []).map(x => x.message), (created.userErrors || []).map(x => x.message), res.error ? [res.error.message || String(res.error)] : []);\nreturn [{ json: { ok: !!(created.request && created.request.id) && errors.length === 0, clientId: prev.clientId, request: created.request || null, errors } }];\n"
+      },
+      "id": "e764c4ed-c57a-420b-b2ce-9ff3e9f02682",
+      "name": "Jobber: result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3480,
+        120
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "content": "## Jobber (Day 2) · switched OFF until connected\nAfter the caller has their confirmation, this creates the **client** (name, phone), adds the **property** (address) and a **request** with an on-site **visit** in the booked window, in Jobber.\n\n**Turn on:** select the 7 Jobber nodes → right-click → **Activate** (or press D), choose the `Jobber account` credential in all 3 Jobber HTTP nodes, Save, Publish.\nIf the caller already heard \"Booked\", a Jobber error never reaches them: check **Jobber: result** in Executions.",
+        "height": 240,
+        "width": 620
+      },
+      "id": "f03e5dc4-d839-49e8-987e-34d2d58a36c4",
+      "name": "Note Jobber",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2020,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Jobber keeps the service address as a \"property\" of the client: add it.\nconst p = $('Jobber: prepare client + request').first().json;\nconst res = $input.first().json;\nconst created = ((res.data || {}).clientCreate || {});\nconst clientId = (created.client || {}).id || null;\nconst errors = (res.errors || []).concat(created.userErrors || []).map(x => x.message);\nif (res.error) errors.push(res.error.message || String(res.error));\nreturn [{ json: {\n  clientId, errors,\n  propertyQuery: {\n    query: 'mutation AddProperty($clientId: EncodedId!, $property: PropertyAttributes!) { propertyCreate(clientId: $clientId, input: { properties: [$property] }) { properties { id } userErrors { message path } } }',\n    variables: { clientId, property: { address: p.address } },\n  },\n} }];\n"
+      },
+      "id": "0dbdd462-289a-429c-abd9-be61bc31dd98",
+      "name": "Jobber: property for this client",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2520,
+        120
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.getjobber.com/api/graphql",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-JOBBER-GRAPHQL-VERSION",
+              "value": "={{ ($vars.JOBBER_GRAPHQL_VERSION || $env.JOBBER_GRAPHQL_VERSION) || '2025-04-16' }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.propertyQuery) }}",
+        "options": {}
+      },
+      "id": "79e3c9a2-bacb-4a62-abde-620d1e4e2060",
+      "name": "Jobber: add property",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2760,
+        120
+      ],
+      "onError": "continueRegularOutput",
+      "disabled": true
+    }
+  ],
+  "connections": {
+    "Vapi tool call": {
+      "main": [
+        [
+          {
+            "node": "Read booking request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read booking request": {
+      "main": [
+        [
+          {
+            "node": "Google Calendar: is the window still free?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Calendar: is the window still free?": {
+      "main": [
+        [
+          {
+            "node": "Decide: book or not",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decide: book or not": {
+      "main": [
+        [
+          {
+            "node": "Window free?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Window free?": {
+      "main": [
+        [
+          {
+            "node": "Google Calendar: create event",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reply to Vapi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Calendar: create event": {
+      "main": [
+        [
+          {
+            "node": "Confirmation for the caller",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confirmation for the caller": {
+      "main": [
+        [
+          {
+            "node": "Reply to Vapi",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Jobber: prepare client + request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Jobber: prepare client + request": {
+      "main": [
+        [
+          {
+            "node": "Jobber: create client",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Jobber: create client": {
+      "main": [
+        [
+          {
+            "node": "Jobber: property for this client",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Jobber: request for this client": {
+      "main": [
+        [
+          {
+            "node": "Jobber: create request + visit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Jobber: create request + visit": {
+      "main": [
+        [
+          {
+            "node": "Jobber: result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Jobber: property for this client": {
+      "main": [
+        [
+          {
+            "node": "Jobber: add property",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Jobber: add property": {
+      "main": [
+        [
+          {
+            "node": "Jobber: request for this client",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [],
+  "pinData": {}
+}
