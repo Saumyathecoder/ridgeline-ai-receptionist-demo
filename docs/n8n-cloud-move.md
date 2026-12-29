@@ -35,9 +35,11 @@ all 6. **All 6 are required on Cloud**, or the workflows stop with an error:
 ## 3. Google and Jobber logins
 1. **Google Cloud Console → Google Auth Platform → Clients →** your `n8n` client →
    **Authorized redirect URIs → Add URI:**
-   `https://YOURNAME.app.n8n.cloud/rest/oauth2-credential/callback` → **Save**.
+   `https://oauth.n8n.cloud/oauth2/callback` → **Save**. This is n8n Cloud's shared callback address;
+   always check it matches the **OAuth Redirect URL** n8n shows in the credential form.
    (Keep the localhost one too.)
-2. If Jobber is connected: in the Jobber developer app, add the same callback URL.
+2. If Jobber is connected: in the Jobber developer app, set the Callback URL to the same
+   `https://oauth.n8n.cloud/oauth2/callback`.
 3. In n8n Cloud, create the credentials again with **the same names**: `Google Calendar account`,
    `Google Sheets account`, `Gmail account`, `Gemini API key` (and `Jobber account`). Same steps as
    on the laptop.

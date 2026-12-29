@@ -44,6 +44,7 @@
   .tag.live { background: var(--accent-soft); color: var(--accent); }
   .tag.dry { background: var(--warn-soft); color: var(--warn); }
   .note { font-size: 15px; color: var(--muted); }
+  .paused { max-width: 680px; margin: 20px 0 0; padding: 12px 16px; border-radius: 10px; background: var(--warn-soft); font-size: 16px; }
   .video { aspect-ratio: 16 / 9; width: 100%; border: 0; border-radius: 14px; background: #dcd9d0; }
   .video-placeholder { aspect-ratio: 16 / 9; border-radius: 14px; background: #e9e6de; display: grid; place-items: center;
     color: var(--muted); font-size: 15px; text-align: center; padding: 20px; border: 1px dashed #c9c4b8; }
@@ -62,16 +63,17 @@
     <p class="lead">I build n8n + AI voice systems for US plumbing, HVAC and roofing companies: they answer every call, book jobs, flag emergencies and follow up with leads, all inside the client's own accounts.</p>
     <div class="cta">
       <!-- EDIT: the demo number (keep the tel: link in E.164 form) -->
-      <a class="btn primary" href="tel:+14702484815">📞 Call the live demo <small>+1 (470) 248-4815</small></a>
+      <a class="btn primary" href="tel:+14702484815">📞 Call the demo line <small>+1 (470) 248-4815</small></a>
       <a class="btn" href="https://youtu.be/PuxePAtkLLk">▶ 4-minute video</a>
       <a class="btn" href="https://github.com/Saumyathecoder/ridgeline-ai-receptionist-demo">‹/› Code</a>
     </div>
+    <p class="paused">📞 <a href="tel:+14702484815">+1 (470) 248-4815</a>: Riley still picks up and answers questions, but live booking is paused. Turns out a 24/7 back end needs a 24/7 subscription 😉 The 4-minute video shows the full booking flow.</p>
   </header>
 
   <section id="case-study">
     <p class="eyebrow">Case study #1</p>
     <h2>Ridgeline AI Receptionist</h2>
-    <p>A complete front desk for <b>Ridgeline Plumbing &amp; Air</b>, a <b>fictional</b> Atlanta plumbing and HVAC company made for this demo. No real business or customer is involved. You can call the number above and try it: book a visit, ask for a price, speak Spanish, or report a burst pipe.</p>
+    <p>A complete front desk for <b>Ridgeline Plumbing &amp; Air</b>, a <b>fictional</b> Atlanta plumbing and HVAC company made for this demo. No real business or customer is involved.</p>
 
     <iframe class="video" src="https://www.youtube-nocookie.com/embed/PuxePAtkLLk" title="Ridgeline AI Receptionist demo" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>
 
@@ -93,7 +95,7 @@
     </ul>
 
     <h3>What's live and what runs in test mode</h3>
-    <p class="note">Built at no cost, on free tiers. Two parts need paid telephony, so they're fully built but write to a log instead of sending:</p>
+    <p class="note">Live booking is paused right now, so “Live” below means it ran for real on the demo line while the back end was on. Built at no cost, on free tiers. Two parts need paid telephony, so they're fully built but write to a log instead of sending:</p>
     <table>
       <thead><tr><th>Feature</th><th>Status</th><th>Notes</th></tr></thead>
       <tbody>

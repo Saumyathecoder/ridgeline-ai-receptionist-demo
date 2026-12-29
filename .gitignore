@@ -5,3 +5,4 @@ node_modules/
 vapi/assistant.final.json
 __pycache__/
 *.pyc
+applications/
