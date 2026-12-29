@@ -70,20 +70,9 @@ n8n runs locally in Docker. **ngrok** gives it a public https address so Vapi ca
 | **Outbound** AI call-back for web leads | 🟡 Dry run, logged to *Leads* | Free Vapi numbers are inbound-only. Needs a paid number. The Vapi call node is built but disabled. |
 | Jobber: client, property, request + visit | ✅ Live | Jobber GraphQL API, free developer test account. Setup: `docs/jobber-setup.md` |
 
-## How it maps to STL Sites "Package A: Front Desk"
-
-| Package A item | Where it is |
-|---|---|
-| AI receptionist 24/7, English + Spanish; takes name, address, problem, urgency; answers from client info; never invents prices | `vapi/system-prompt.md`, `vapi/assistant.json`, `business/ridgeline-info.md` |
-| Emergency routing + live transfer to on-call, with a fallback | Workflow 3 (fallback is live; the transfer needs a paid number) |
-| Books into Jobber / Housecall Pro / ServiceTitan | Workflow 2: Google Calendar + Jobber (client, property, request with the visit) |
-| Missed-call text-back within a minute | Workflow 4 → *SMS Outbox* (dry run) |
-| AI call-back of new web leads within 60 s, consent only | Workflow 5 (dry run) |
-| Call summary to owner by text + email, logged to software or Sheet, sent to webhook | Workflow 4 |
-
 ## Tech stack
 - **Vapi**: phone number, speech-to-text (Deepgram Nova-3, multilingual), LLM (Google Gemini), voice (Azure multilingual)
-- **n8n** (self-hosted, Docker): 7 workflows (6 + an error alert)
+- **n8n** (self-hosted, Docker): 8 workflows (a one-time Sheet setup, 6 for the demo, and an error alert)
 - **Google Calendar, Sheets, Gmail APIs** through n8n's Google OAuth credentials
 - **Gemini API** (free tier): post-call summary and scoring
 - **ngrok**: public URL for the local n8n
