@@ -52,23 +52,28 @@ flowchart LR
     wf5 -. dry run .-> out[Vapi outbound call]
 ```
 
-n8n runs locally in Docker. **ngrok** gives it a public https address so Vapi can reach the webhooks.
+This setup runs n8n locally in Docker. **ngrok** gives it a public https address so Vapi can reach the webhooks.
 
-## Live vs. dry run (honest status)
+## What works right now (honest status)
+
+**Booking is paused.** The n8n side of this demo ran on an n8n Cloud trial. Riley, the voice agent, still picks up the phone and
+answers questions. The steps marked ⏸️ were built and tested with test calls, and the
+[4-minute video](https://youtu.be/PuxePAtkLLk) shows the full booking flow.
+The [case study](https://saumyathecoder.github.io/ridgeline/) explains how it works.
 
 | Feature | Status in this demo | Why / what production needs |
 |---|---|---|
 | Inbound AI calls (EN/ES) | ✅ Live | Free Vapi US number |
 | Answers from company info, no prices | ✅ Live | — |
-| Booking into Google Calendar | ✅ Live | In production: Jobber / Housecall Pro / ServiceTitan instead of (or as well as) Google Calendar |
-| Emergency alert to owner | ✅ Live (email) | Production adds a **live transfer** to the on-call phone (Vapi `transferCall`), with this alert as the fallback |
-| AI call summary + scoring | ✅ Live | Gemini free tier |
-| Call log in Google Sheet | ✅ Live | — |
-| Owner summary email | ✅ Live | Production can also text the owner |
-| POST to client backend webhook | ✅ Live (to a stand-in) | Set `CLIENT_BACKEND_WEBHOOK_URL` to the real endpoint |
+| Booking into Google Calendar | ⏸️ Built and tested, paused | In production: Jobber / Housecall Pro / ServiceTitan instead of (or as well as) Google Calendar |
+| Emergency alert to owner | ⏸️ Built and tested, paused (email) | Production adds a **live transfer** to the on-call phone (Vapi `transferCall`), with this alert as the fallback |
+| AI call summary + scoring | ⏸️ Built and tested, paused | Gemini free tier |
+| Call log in Google Sheet | ⏸️ Built and tested, paused | — |
+| Owner summary email | ⏸️ Built and tested, paused | Production can also text the owner |
+| POST to client backend webhook | ⏸️ Built and tested, paused (to a stand-in) | Set `CLIENT_BACKEND_WEBHOOK_URL` to the real endpoint |
 | Missed-call **text-back SMS** | 🟡 Dry run, logged to *SMS Outbox* | US business texting needs a **paid, A2P 10DLC-registered Twilio** account. The Twilio node is built but disabled. |
 | **Outbound** AI call-back for web leads | 🟡 Dry run, logged to *Leads* | Free Vapi numbers are inbound-only. Needs a paid number. The Vapi call node is built but disabled. |
-| Jobber: client, property, request + visit | ✅ Live | Jobber GraphQL API, free developer test account. Setup: `docs/jobber-setup.md` |
+| Jobber: client, property, request + visit | ⏸️ Built and tested, paused | Jobber GraphQL API, free developer test account. Setup: `docs/jobber-setup.md` |
 
 ## Tech stack
 - **Vapi**: phone number, speech-to-text (Deepgram Nova-3, multilingual), LLM (Google Gemini), voice (Azure multilingual)
